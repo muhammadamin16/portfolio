@@ -12,9 +12,9 @@ import {
   Send,
   BookOpen,
 } from "lucide-react";
-import { list } from "../locales";
-import { profile, projects } from "../data/profile";
-export function Preview({ id, alt = false }: { id: number; alt?: boolean }) {
+import { list } from "./locales";
+import { profile, projects } from "./profile";
+export function Preview({ id, alt = false }) {
   const { t } = useTranslation();
   const shop = [0, 2, 4].includes(id);
   return (
@@ -94,7 +94,7 @@ export function Scope() {
     </>
   );
 }
-export function Tags({ items }: { items: string[] }) {
+export function Tags({ items }) {
   return (
     <div className="tags">
       {items.map((item) => (
@@ -105,9 +105,9 @@ export function Tags({ items }: { items: string[] }) {
 }
 export default function Projects() {
   const { t } = useTranslation(),
-    ref = useRef<HTMLDivElement>(null);
-  function scroll(dir: number) {
-    const el = ref.current!;
+    ref = useRef(null);
+  function scroll(dir) {
+    const el = ref.current;
     el.scrollBy({
       left: dir * (el.children[0].clientWidth + 24),
       behavior: matchMedia("(prefers-reduced-motion:reduce)").matches

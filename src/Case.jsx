@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { list } from "../locales";
-import { projects } from "../data/profile";
-import { Scope, Preview, Visit } from "../sections/Projects";
-export default function Case({ id }: { id: number }) {
+import { list } from "./locales";
+import { projects } from "./profile";
+import { Scope, Preview, Visit } from "./Projects";
+export default function Case({ id }) {
   const { t } = useTranslation();
   if (id < 0)
     return (

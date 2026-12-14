@@ -12,12 +12,11 @@ import {
   ArrowUp,
 } from "lucide-react";
 import { motion, useScroll } from "framer-motion";
-import { langs, list } from "../locales";
-import { sections, profile } from "../data/profile";
+import { langs, list } from "./locales";
+import { sections, profile } from "./profile";
 import github from "simple-icons/icons/github.svg";
 import instagram from "simple-icons/icons/instagram.svg";
 import telegram from "simple-icons/icons/telegram.svg";
-
 export function Socials() {
   const icons = [github, instagram, telegram];
   return (
@@ -70,7 +69,7 @@ export function Header() {
             ),
       );
     }
-    function close(e: KeyboardEvent) {
+    function close(e) {
       if (e.key === "Escape") toggle(false);
     }
     update();

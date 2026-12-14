@@ -1,7 +1,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 export const langs = ["uz", "ru", "en"];
-const rows: Record<string, string[]> = {
+const rows = {
   nav: [
     "Bosh sahifa|Men haqimda|Loyihalar|Ko‘nikmalar|Yo‘lim|Aloqa",
     "Главная|Обо мне|Проекты|Навыки|Мой путь|Контакты",
@@ -206,22 +206,20 @@ const rows: Record<string, string[]> = {
   prev: ["Oldingi", "Назад", "Previous"],
 };
 const saved = localStorage.getItem("lang") || "uz";
-i18n
-  .use(initReactI18next)
-  .init({
-    lng: langs.includes(saved) ? saved : "uz",
-    fallbackLng: "uz",
-    resources: Object.fromEntries(
-      langs.map((lang, i) => [
-        lang,
-        {
-          translation: Object.fromEntries(
-            Object.entries(rows).map(([key, value]) => [key, value[i]]),
-          ),
-        },
-      ]),
-    ),
-    interpolation: { escapeValue: false },
-  });
-export const list = (key: string) => String(i18n.t(key)).split("|");
+i18n.use(initReactI18next).init({
+  lng: langs.includes(saved) ? saved : "uz",
+  fallbackLng: "uz",
+  resources: Object.fromEntries(
+    langs.map((lang, i) => [
+      lang,
+      {
+        translation: Object.fromEntries(
+          Object.entries(rows).map(([key, value]) => [key, value[i]]),
+        ),
+      },
+    ]),
+  ),
+  interpolation: { escapeValue: false },
+});
+export const list = (key) => String(i18n.t(key)).split("|");
 export default i18n;

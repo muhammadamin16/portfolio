@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useReducedMotion } from "framer-motion";
 gsap.registerPlugin(ScrollTrigger);
-export function useMotion(path: string) {
+export function useMotion(path) {
   const reduce = useReducedMotion();
   useEffect(() => {
     if (reduce) return;
@@ -42,16 +42,14 @@ export function useMotion(path: string) {
         },
       });
     }, document.body);
-    const cursor = document.querySelector<HTMLElement>(".cursor");
-    let target: HTMLElement | null = null;
-    function move(e: PointerEvent) {
+    const cursor = document.querySelector(".cursor");
+    let target = null;
+    function move(e) {
       if (e.pointerType !== "mouse") return;
       if (cursor)
         cursor.style.transform =
           "translate(" + e.clientX + "px," + e.clientY + "px)";
-      const next = (e.target as HTMLElement).closest<HTMLElement>(
-        ".btn,.project",
-      );
+      const next = e.target.closest(".btn,.project");
       if (target && target !== next) target.style.transform = "";
       target = next;
       if (!next) return;

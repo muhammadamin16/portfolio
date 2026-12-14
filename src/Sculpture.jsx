@@ -7,11 +7,10 @@ import {
   ShaderMaterial,
   Mesh,
 } from "three";
-
 export default function Sculpture() {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef(null);
   useEffect(() => {
-    const canvas = ref.current!;
+    const canvas = ref.current;
     const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
     if (!gl) return;
     const renderer = new WebGLRenderer({
@@ -56,11 +55,11 @@ export default function Sculpture() {
       frame = 0,
       last = -100,
       visible = true;
-    const move = (e: PointerEvent) => {
+    const move = (e) => {
       x = e.clientX / innerWidth - 0.5;
       y = e.clientY / innerHeight - 0.5;
     };
-    function draw(t: number) {
+    function draw(t) {
       if (!visible) return;
       frame = requestAnimationFrame(draw);
       if (t - last < 32) return;

@@ -10,8 +10,8 @@ import {
   Handshake,
   Monitor,
 } from "lucide-react";
-import { list } from "../locales";
-import { profile } from "../data/profile";
+import { list } from "./locales";
+import { profile } from "./profile";
 import { Tags } from "./Projects";
 import react from "simple-icons/icons/react.svg";
 import vite from "simple-icons/icons/vite.svg";

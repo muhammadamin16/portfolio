@@ -9,15 +9,15 @@ import {
   Send,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { list } from "../locales";
-import { Socials } from "../components/UI";
+import { list } from "./locales";
+import { Socials } from "./UI";
 import react from "simple-icons/icons/react.svg";
 import js from "simple-icons/icons/javascript.svg";
-import { profile } from "../data/profile";
-const Sculpture = lazy(() => import("../animations/Sculpture"));
+import { profile } from "./profile";
+const Sculpture = lazy(() => import("./Sculpture"));
 function Art() {
   const reduce = useReducedMotion();
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef(null);
   const [live, set] = useState(false);
   useEffect(() => {
     if (!reduce && innerWidth >= 760) {
@@ -42,7 +42,7 @@ function Art() {
       onPointerMove={(e) => {
         if (!reduce) {
           const b = e.currentTarget.getBoundingClientRect();
-          box.current!.style.transform =
+          box.current.style.transform =
             "perspective(950px) rotateY(" +
             ((e.clientX - b.left) / b.width - 0.5) * 18 +
             "deg) rotateX(" +
@@ -50,7 +50,7 @@ function Art() {
             "deg)";
         }
       }}
-      onPointerLeave={() => (box.current!.style.transform = "")}
+      onPointerLeave={() => (box.current.style.transform = "")}
     >
       <div className="orbit" />
       <div className="orbit second" />

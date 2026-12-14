@@ -1,12 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight } from "lucide-react";
-import { Socials } from "../components/UI";
-import { list } from "../locales";
+import { Socials } from "./UI";
+import { list } from "./locales";
 export default function Contact() {
   const { t } = useTranslation();
   const [state, set] = useState("");
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form));

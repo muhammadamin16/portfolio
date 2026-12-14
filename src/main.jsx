@@ -4,18 +4,18 @@ import { BrowserRouter, useLocation } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { list } from "./locales";
-import { projects, profile } from "./data/profile";
-import { useMotion } from "./hooks/useMotion";
-import { Header } from "./components/UI";
-import Hero from "./sections/Hero";
-import Projects from "./sections/Projects";
-import { About, Story } from "./sections/Story";
-import Contact from "./sections/Contact";
+import { projects, profile } from "./profile";
+import { useMotion } from "./useMotion";
+import { Header } from "./UI";
+import Hero from "./Hero";
+import Projects from "./Projects";
+import { About, Story } from "./Story";
+import Contact from "./Contact";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "lenis/dist/lenis.css";
-import "./styles/main.css";
-const Case = lazy(() => import("./pages/Case"));
+import "./main.css";
+const Case = lazy(() => import("./Case"));
 function App() {
   const { pathname, hash, key } = useLocation(),
     { t, i18n } = useTranslation();
@@ -29,7 +29,7 @@ function App() {
       " — " +
       (home ? t("badge") : id >= 0 ? list("names")[id] : t("missing"));
     document
-      .querySelector('meta[property="og:title"]')!
+      .querySelector('meta[property="og:title"]')
       .setAttribute("content", document.title);
     document
       .querySelectorAll(
@@ -74,7 +74,7 @@ function App() {
     </MotionConfig>
   );
 }
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <App />
   </BrowserRouter>,
