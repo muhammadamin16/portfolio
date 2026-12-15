@@ -205,10 +205,10 @@ const rows = {
   next: ["Keyingi", "Далее", "Next"],
   prev: ["Oldingi", "Назад", "Previous"],
 };
-const saved = localStorage.getItem("lang") || "uz";
+const saved = localStorage.getItem("lang");
 i18n.use(initReactI18next).init({
-  lng: langs.includes(saved) ? saved : "uz",
-  fallbackLng: "uz",
+  lng: langs.includes(saved) ? saved : "ru",
+  fallbackLng: "ru",
   resources: Object.fromEntries(
     langs.map((lang, i) => [
       lang,
