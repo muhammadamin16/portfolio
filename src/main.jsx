@@ -1,3 +1,4 @@
+import { base, pageSchema } from "./schema";
 import { lazy, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, useLocation } from "react-router-dom";
@@ -24,10 +25,15 @@ function App() {
   useMotion(pathname);
   useEffect(() => {
     document.documentElement.lang = i18n.language;
+    const url = base + pathname;
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", url);
+    document
+      .querySelector('meta[property="og:url"]')
+      ?.setAttribute("content", url);
     document.title =
       profile.name +
       " — " +
-      (home ? t("badge") : id >= 0 ? list("names")[id] : t("missing"));
+      (home ? t("seoTitle") : id >= 0 ? list("names")[id] : t("missing"));
     document
       .querySelector('meta[property="og:title"]')
       .setAttribute("content", document.title);
@@ -36,7 +42,22 @@ function App() {
         'meta[name="description"],meta[property="og:description"]',
       )
       .forEach((m) =>
-        m.setAttribute("content", id >= 0 ? list("desc")[id] : t("intro")),
+        m.setAttribute(
+          "content",
+          id >= 0 ? list("desc")[id] : t("seoDescription"),
+        ),
+      );
+    const structured = document.querySelector(
+      'script[type="application/ld+json"]',
+    );
+    if (structured)
+      structured.textContent = JSON.stringify(
+        pageSchema(
+          url,
+          document.title,
+          document.querySelector('meta[name="description"]').content,
+          id >= 0,
+        ),
       );
   }, [i18n.language, pathname]);
   useEffect(() => {

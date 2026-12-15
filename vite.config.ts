@@ -1,21 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({
-  plugins: [
-    react(),
-    {
-      name: "share-url",
-      transformIndexHtml(html) {
-        const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-        return domain
-          ? html.replace(
-              'content="/share.jpg"',
-              'content="https://' + domain + '/share.jpg"',
-            )
-          : html;
-      },
-    },
-  ],
+  plugins: [react()],
   build: {
     rolldownOptions: {
       output: {
