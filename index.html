@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Muhammad Amin — основатель BakeU.uz, разработчик и предприниматель</title>
+    <title>
+      Muhammad Amin — основатель BakeU.uz, разработчик и предприниматель
+    </title>
     <meta
       name="description"
       content="Проекты Muhammad Amin, разработчика из Узбекистана, преподавателя IT и основателя BakeU.uz."
@@ -11,7 +13,10 @@
     <meta property="og:title" content="Muhammad Amin — основатель BakeU.uz" />
     <meta name="author" content="Muhammad Amin" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://muhammadamin.com.uz/portfolio-cover.png" />
+    <meta
+      property="og:image"
+      content="https://muhammadamin.com.uz/portfolio-cover.png"
+    />
     <meta
       property="og:description"
       content="Проекты и предпринимательский путь Muhammad Amin"
@@ -20,6 +25,68 @@
     <link rel="icon" href="/ma.svg" />
   </head>
   <body style="margin: 0; background: #08090d">
+    <style>
+      #mountain-load {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        z-index: 9999;
+        color: #e6eef8;
+        background: radial-gradient(ellipse at 50% 80%, #1a334d, #07111e 75%);
+        font: 500 13px system-ui;
+        letter-spacing: 0.08em;
+        transition: opacity 0.36s;
+      }
+      #mountain-load[hidden] {
+        display: none;
+      }
+      #mountain-load i {
+        width: 158px;
+        height: 2px;
+        background: #ffffff26;
+        overflow: hidden;
+      }
+      #mountain-load i:after {
+        content: "";
+        display: block;
+        width: 48%;
+        height: 100%;
+        background: #c2e4ff;
+        animation: snowline 1.15s ease-in-out infinite alternate;
+      }
+      @keyframes snowline {
+        to {
+          transform: translateX(110%);
+        }
+      }
+      html.loading-world,
+      html.loading-world body {
+        overflow: hidden;
+        touch-action: none;
+        overscroll-behavior: none;
+      }
+    </style>
+    <div id="mountain-load" role="status" hidden>
+      <img src="/ma.svg" width="78" height="46" alt="Muhammad Amin" />
+      <i></i><span>Загружаем горы…</span>
+    </div>
+    <script>
+      if (
+        location.pathname === "/" &&
+        !location.hash &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        document.documentElement.classList.add("loading-world");
+        document.getElementById("mountain-load").hidden = false;
+        window.bootTimeout = setTimeout(() => {
+          document.documentElement.classList.remove("loading-world");
+          document.getElementById("mountain-load").hidden = true;
+        }, 25000);
+      }
+    </script>
     <div id="root">
       <img
         style="

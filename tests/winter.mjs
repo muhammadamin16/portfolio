@@ -26,6 +26,10 @@ try {
     });
   });
   await page.goto("http://localhost/");
+  await page.waitForSelector("#mountain-load", {
+    state: "hidden",
+    timeout: 25000,
+  });
   page.setDefaultTimeout(15000);
   const btn = (name) => page.getByRole("button", { name, exact: true });
   const go = async (p) => {

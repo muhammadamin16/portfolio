@@ -1,4 +1,3 @@
-import { pine } from "./pine";
 import * as T from "three";
 import { ImprovedNoise } from "three/addons/math/ImprovedNoise.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -6,7 +5,7 @@ const { sin, abs, max, pow } = Math,
   noise = new ImprovedNoise();
 export const trail = (z) => 4 * sin(z * 0.119) * Math.min(1, z / 18);
 const n = (x, z) => noise.noise(x, z, 27.41);
-export function landscape(scene, model, low) {
+export function landscape(scene, model, low, trees, logo) {
   let seed = 981;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const mat = (color, opts) => new T.MeshStandardMaterial({ color, ...opts });
@@ -68,6 +67,39 @@ export function landscape(scene, model, low) {
           max(0, dist - 4) * (0.22 + 0.24 * n(x * 0.08, z * 0.07)))
     );
   };
+  // Paint the trail and soft contact shadows once, including on phones without shadow maps.
+  const sheet = document.createElement("canvas");
+  sheet.width = 1024;
+  sheet.height = 2048;
+  const shade = sheet.getContext("2d");
+  shade.fillStyle = "white";
+  shade.fillRect(0, 0, sheet.width, sheet.height);
+  shade.setTransform(
+    sheet.width / 86,
+    0,
+    0,
+    sheet.height / 194,
+    sheet.width / 2,
+    (sheet.height * 44) / 194,
+  );
+  function footprint(x, z, r) {
+    const grad = shade.createRadialGradient(x, z, 0, x, z, r);
+    grad.addColorStop(0, "#30446cbf");
+    grad.addColorStop(1, "#5b7ea500");
+    shade.fillStyle = grad;
+    shade.fillRect(x - r, z - r, 2 * r, 2 * r);
+  }
+  for (const shift of [-0.72, 0.72]) {
+    shade.beginPath();
+    for (let z = 2.6; z < 115; z += 0.12)
+      shade.lineTo(trail(z) + shift + 0.04 * n(z, 2), z);
+    shade.strokeStyle = "#8eaacc55";
+    shade.lineWidth = 0.21;
+    shade.stroke();
+  }
+  const snowMap = new T.CanvasTexture(sheet);
+  snowMap.colorSpace = T.SRGBColorSpace;
+  snowMap.anisotropy = 4;
   function terrain(w, d, z0, count, mountain) {
     const g = new T.PlaneGeometry(w, d, count, count);
     g.rotateX(-Math.PI / 2);
@@ -113,36 +145,37 @@ export function landscape(scene, model, low) {
     g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     mesh(
       g,
-      mat(0xffffff, { vertexColors: true, flatShading: mountain }),
+      mat(0xffffff, {
+        vertexColors: true,
+        flatShading: mountain,
+        map: mountain ? null : snowMap,
+      }),
       0,
       0,
       0,
     ).castShadow = false;
   }
-  terrain(460, 340, 0, low ? 160 : 320, true);
+  terrain(460, 340, 0, low ? 220 : 320, true);
   terrain(86, 194, 53, low ? 130 : 245, false);
-  const spruce = pine(rand, true),
-    far = pine(rand, false);
-  for (let i = 0; i < (low ? 500 : 940); i++) {
-    const z = rand() * 150 - 31,
-      x = trail(z) + (rand() < 0.5 ? -1 : 1) * (2.6 + rand() * 34);
+  const spruce = trees.getObjectByName("SpruceNear").geometry,
+    far = trees.getObjectByName("SpruceFar").geometry;
+  for (let i = 0; i < (low ? 610 : 940); i++) {
+    const border = i < 72;
+    const z = border
+        ? 4 + Math.floor(i / 2) * 2.75 + rand() * 1.6
+        : rand() * 150 - 31,
+      x =
+        trail(z) +
+        (border
+          ? (i % 2 ? 1 : -1) * (3.7 + rand() * 1.65)
+          : (rand() < 0.5 ? -1 : 1) * (5.5 + rand() * 31));
     if (z < 6 && z > -10 && abs(x) < 7) continue;
     const y = ground(x, z),
-      h = 2.4 + rand() * 6.1;
+      h = (border ? 3.8 : 2.4) + rand() * (border ? 3.3 : 6.1);
+    footprint(x, z, h * 0.53);
     add(cone, bark, x, y + h * 0.32, z, 0.108, h, 0.108);
-    const near = abs(x - trail(z)) < 8 && z > 0;
-    add(
-      near && !low ? spruce : far,
-      fir,
-      x,
-      y - 0.1,
-      z,
-      h,
-      h,
-      h,
-      0,
-      rand() * 6,
-    );
+    const near = abs(x - trail(z)) < (low ? 7 : 10) && z > 0;
+    add(near ? spruce : far, fir, x, y - 0.1, z, h, h, h, 0, rand() * 6);
   }
   function cabin(x, z, s) {
     for (let j = 0; j < 16; j++)
@@ -307,6 +340,7 @@ export function landscape(scene, model, low) {
       -Math.PI / 2,
     );
     box(wood, x, 1, z, 0.115, 2, 0.115);
+    footprint(x, z, 0.91);
     lamp(x, 2.17, z, 1);
     lamps.push([x, z]);
   }
@@ -371,7 +405,7 @@ export function landscape(scene, model, low) {
   const emblem = new T.Mesh(
     new T.PlaneGeometry(0.068, 0.04),
     new T.MeshBasicMaterial({
-      map: new T.TextureLoader().load("/ma.svg"),
+      map: logo,
       transparent: true,
     }),
   );
@@ -379,10 +413,24 @@ export function landscape(scene, model, low) {
   display.add(emblem);
   for (const [material, groups] of batches)
     for (const [geometry, matrices] of groups) {
-      const inst = new T.InstancedMesh(geometry, material, matrices.length);
-      matrices.forEach((m, i) => inst.setMatrixAt(i, m));
-      inst.castShadow = inst.receiveShadow = true;
-      scene.add(inst);
+      // Cull whole forest cells as the camera passes them.
+      const cells = new Map();
+      for (const m of matrices) {
+        const key =
+          material === fir
+            ? Math.floor(m.elements[12] / 20) +
+              "," +
+              Math.floor(m.elements[14] / 20)
+            : "all";
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(m);
+      }
+      for (const cell of cells.values()) {
+        const inst = new T.InstancedMesh(geometry, material, cell.length);
+        cell.forEach((m, i) => inst.setMatrixAt(i, m));
+        inst.castShadow = inst.receiveShadow = true;
+        scene.add(inst);
+      }
     }
   return {
     banks,

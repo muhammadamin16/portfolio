@@ -22,6 +22,10 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   const base = "http://localhost:4173";
   await page.goto(base);
+  await page.waitForSelector("#mountain-load", {
+    state: "hidden",
+    timeout: 25000,
+  });
   await page.waitForSelector("h1");
   await page.waitForTimeout(900);
   const skip = page.getByRole("button", { name: "Skip Intro" });
@@ -110,8 +114,10 @@ try {
   }))
     await page.fill('[name="' + key + '"]', value);
   await page.click("form button");
-  await page.waitForSelector("[role=status]:not(:empty)");
-  assert(!/delivered/.test(await page.locator("[role=status]").innerText()));
+  await page.waitForSelector("form [role=status]:not(:empty)");
+  assert(
+    !/delivered/.test(await page.locator("form [role=status]").innerText()),
+  );
   await page.goto(base + "/missing");
   await page.waitForSelector(".case h1");
   assert.equal(await page.locator("h1").innerText(), "404");

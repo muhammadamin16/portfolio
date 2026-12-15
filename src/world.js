@@ -1,5 +1,6 @@
 ﻿import { lens } from "./lens";
 import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { landscape, laptop, trail } from "./alpine";
 const { smoothstep, lerp } = T.MathUtils;
 const palettes = {
@@ -24,7 +25,7 @@ function atmosphere(scene) {
       vertexShader: `varying vec3 ray;void main(){ray=position-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `
  varying vec3 ray;uniform vec3 zen,rim;uniform float time,night;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}
+ float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){
  vec3 d=normalize(ray);float h=max(d.y,0.);
@@ -83,19 +84,24 @@ const aim = curve([
   [0, 0.9, 0],
 ]);
 export async function world(canvas, state) {
-  const model = await laptop();
   const context = canvas.getContext("webgl2", {
-    antialias: state.quality !== "Low",
+    antialias: true,
     powerPreference: "high-performance",
   });
   if (!context) throw new Error("WebGL2 unavailable");
+  const [model, forest, logo] = await Promise.all([
+    laptop(),
+    new GLTFLoader().loadAsync("/spruce.glb"),
+    new T.TextureLoader().loadAsync("/ma.svg"),
+  ]);
+  logo.colorSpace = T.SRGBColorSpace;
   const renderer = new T.WebGLRenderer({ canvas, context });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(52, 1, 0.002, 530);
   scene.fog = new T.FogExp2(0xbcd8e7, 0.009);
   const u = atmosphere(scene),
-    env = landscape(scene, model, state.quality === "Low");
+    env = landscape(scene, model, state.quality === "Low", forest.scene, logo);
   const sun = new T.DirectionalLight(),
     fill = new T.HemisphereLight(0xffffff, 0x5f6580),
     warm = new T.PointLight(0xff8b34, 1, 2),
@@ -207,8 +213,8 @@ export async function world(canvas, state) {
     state.night = night;
     u.time.value = time * 0.001;
     if (++frames > 60) {
-      if (slow > 26 && ratio > 0.64) {
-        ratio *= 0.82;
+      if (slow > 26 && ratio > 0.75) {
+        ratio = Math.max(0.75, ratio * 0.86);
         width = 0;
       }
       frames = slow = 0;
@@ -225,8 +231,9 @@ export async function world(canvas, state) {
       renderer.setPixelRatio(
         Math.min(
           devicePixelRatio,
-          { Low: 0.78, Medium: 1.15, High: 1.75 }[quality],
-        ) * ratio,
+          Math.max(1, { Low: 1.45, Medium: 1.65, High: 2 }[quality] * ratio),
+          Math.sqrt(3200000 / (width * height)),
+        ),
       );
       renderer.setSize(width, height, false);
       cam.aspect = width / height;
@@ -236,17 +243,17 @@ export async function world(canvas, state) {
     const t = Math.min(1, p / 0.7);
     path.getPoint(t, cam.position);
     aim.getPoint(t, target);
-    const half = Math.tan((52 * Math.PI) / 360);
+    const portrait = 1 - smoothstep(cam.aspect, 0.5, 1.2);
+    cam.fov = 52 + portrait * 19 * (1 - smoothstep(p, 0.46, 0.7));
+    const follow = smoothstep(p, 0.12, 0.2) * (1 - smoothstep(p, 0.31, 0.37));
+    cam.position.x = lerp(cam.position.x, trail(cam.position.z), follow);
+    const half = Math.tan((cam.fov * Math.PI) / 360);
     const fit = Math.min(0.105, 0.172 / cam.aspect);
     const travel = smoothstep(p, 0.7, 1);
-    const distance = lerp(0.4763, (0.995 * fit) / half, travel);
-    cam.position.z +=
-      smoothstep(p, 0.5, 0.7) * Math.max(0, 0.412 / cam.aspect - 0.48);
-    if (p >= 0.7)
-      cam.position.z =
-        0.0037 +
-        distance +
-        (1 - travel) * Math.max(0, 0.412 / cam.aspect - 0.48);
+    const extra = Math.max(0, 0.425 / cam.aspect - 0.48);
+    const distance = lerp(0.4763 + extra, (0.995 * fit) / half, travel);
+    cam.position.z += smoothstep(p, 0.33, 0.5) * extra;
+    if (p >= 0.7) cam.position.z = 0.0037 + distance;
     px += (state.x - px) * 0.055;
     py += (state.y - py) * 0.055;
     const strength =
@@ -317,7 +324,12 @@ export async function world(canvas, state) {
     if (post && quality === "High")
       post.draw(scene, cam, cam.position.distanceTo(target), p);
     else renderer.render(scene, cam);
-    return Math.min(1, fit / ((cam.position.z - 0.0037) * half));
+    // Project both edges separately. Crop the page vertically on portrait screens.
+    const factor = 1 / (distance * half);
+    return {
+      scale: Math.min(1, (0.172 * factor) / cam.aspect),
+      height: Math.min(1, 0.105 * factor),
+    };
   }
   return {
     draw,

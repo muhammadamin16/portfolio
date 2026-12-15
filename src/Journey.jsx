@@ -73,7 +73,22 @@ export default function Journey({ active, children }) {
     play(!playing);
   }
   useEffect(() => {
-    if (!enabled) return;
+    const loader = document.getElementById("mountain-load");
+    clearTimeout(window.bootTimeout);
+    function reveal() {
+      document.documentElement.classList.remove("loading-world");
+      if (!loader.hidden) {
+        loader.style.opacity = "0";
+        loader.style.pointerEvents = "none";
+        setTimeout(() => {
+          loader.hidden = true;
+        }, 370);
+      }
+    }
+    if (!enabled) {
+      reveal();
+      return;
+    }
     let disposed = false,
       engine,
       frame,
@@ -90,6 +105,10 @@ export default function Journey({ active, children }) {
       if (!disposed) fail(true);
     }
     const el = canvas.current;
+    const timeout = setTimeout(fallback, 20000);
+    box.inert = true;
+    root.inert = true;
+    root.style.opacity = 0;
     function dismiss(e) {
       if (e.key === "Escape") open("");
     }
@@ -120,7 +139,12 @@ export default function Journey({ active, children }) {
       entered = false;
       box.hidden = false;
       root.inert = true;
-      const scale = engine?.draw(p, time) || 1;
+      const { scale, height } = engine.draw(p, time);
+      const visible = Math.min(scale, height);
+      root.style.setProperty(
+        "--screen-open",
+        Math.min(1, Math.max(0, (visible - 0.46) / 0.54)),
+      );
       bar.current.style.transform = "scaleX(" + p + ")";
       box.style.setProperty("--intro", Math.max(0, 1 - p / 0.14));
       box.style.setProperty(
@@ -134,13 +158,13 @@ export default function Journey({ active, children }) {
       root.style.opacity = preview ? Math.min(1, (p - 0.725) * 24) : 0;
       root.style.transform = preview
         ? "translateY(" +
-          (scrollY - distance + (innerHeight * (1 - scale)) / 2) +
+          (scrollY - distance + (innerHeight * (1 - visible)) / 2) +
           "px) scale(" +
           scale +
           ")"
         : "";
       root.style.clipPath = preview
-        ? "inset(0 0 calc(100% - " + innerHeight + "px) 0)"
+        ? "inset(0 0 calc(100% - " + (innerHeight * visible) / scale + "px) 0)"
         : "";
     }
     trigger = ScrollTrigger.create({
@@ -157,12 +181,27 @@ export default function Journey({ active, children }) {
       },
     });
     ScrollTrigger.refresh();
-    tick(performance.now());
     import("./world")
       .then(({ world }) => (disposed ? null : world(el, s)))
-      .then((result) => {
-        if (disposed) result?.dispose();
-        else engine = result;
+      .then(async (result) => {
+        if (disposed) return result?.dispose();
+        engine = result;
+        if (!loader.hidden) {
+          travelTo(0, 0);
+          engine.draw(0, performance.now());
+          await Promise.all([
+            document.fonts.ready,
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+          ]);
+          if (disposed) return;
+        }
+        clearTimeout(timeout);
+        box.inert = false;
+        reveal();
+        ScrollTrigger.refresh();
+        tick(performance.now());
       })
       .catch((e) => {
         console.warn("Winter landscape unavailable", e);
@@ -170,6 +209,8 @@ export default function Journey({ active, children }) {
       });
     return () => {
       disposed = true;
+      clearTimeout(timeout);
+      reveal();
       cancelAnimationFrame(frame);
       trigger.kill();
       window.removeEventListener("keydown", dismiss);

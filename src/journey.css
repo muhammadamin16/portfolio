@@ -300,3 +300,34 @@
     bottom: 48px;
   }
 }
+@media (max-width: 759px) {
+  .real-site[inert] .hero {
+    padding-top: calc(84px + 35px * var(--screen-open));
+  }
+  .real-site[inert] .badge {
+    margin-bottom: calc(7px + 15px * var(--screen-open));
+  }
+  .real-site[inert] .role {
+    margin-top: calc(4px + 10px * var(--screen-open));
+  }
+  .ridge-top {
+    top: max(12px, env(safe-area-inset-top));
+  }
+  .ridge-controls {
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .ridge-top > button {
+    padding: 0 12px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .winter .modes button {
+    padding: 0 clamp(8px, 2.9vw, 12px);
+  }
+  .ridge-panel {
+    max-width: 94vw;
+  }
+  .winter button {
+    touch-action: manipulation;
+  }
+}
