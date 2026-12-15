@@ -15,6 +15,15 @@ try {
     hasTouch: true,
   });
   const errors = [];
+  await page.addInitScript(() => {
+    window.forestDraws = 0;
+    const gl = WebGL2RenderingContext.prototype;
+    const original = gl.drawElementsInstanced;
+    gl.drawElementsInstanced = function (...args) {
+      if (this.canvas.closest(".winter")) window.forestDraws++;
+      return original.apply(this, args);
+    };
+  });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
@@ -36,6 +45,8 @@ try {
   assert(await page.locator(".winter").evaluate((e) => e.inert));
   release();
   await page.waitForSelector("#mountain-load", { state: "hidden" });
+  assert.equal(await page.getByText("Scroll to Explore").count(), 0);
+  let draws;
   assert(
     await page.locator(".winter canvas").evaluate((e) => e.width >= innerWidth),
   );
@@ -56,6 +67,15 @@ try {
         p,
       );
       await page.waitForTimeout(600);
+      if (width === 393 && p === 0.85) {
+        draws = await page.evaluate(() => window.forestDraws);
+        assert(draws > 0);
+      }
+      if (width === 393 && p === 0.91) {
+        const more = await page.evaluate(() => window.forestDraws);
+        assert.equal(more, draws, "Zoom should reuse the rendered frame");
+        console.log("Extra instanced draws during zoom:", more - draws);
+      }
       const info = await page.evaluate(() => {
         const site = document.querySelector(".real-site"),
           rect = site.getBoundingClientRect();

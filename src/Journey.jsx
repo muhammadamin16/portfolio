@@ -11,7 +11,6 @@ import {
   VolumeX,
   Pause,
   Play,
-  ArrowDown,
   ArrowRight,
   Mountain,
 } from "lucide-react";
@@ -29,6 +28,7 @@ export default function Journey({ active, children }) {
     stage = useRef(),
     canvas = useRef(),
     space = useRef(),
+    reserve = useRef(),
     bar = useRef(),
     meter = useRef();
   const [panel, open] = useState(""),
@@ -107,7 +107,17 @@ export default function Journey({ active, children }) {
     const el = canvas.current;
     const timeout = setTimeout(fallback, 20000);
     box.inert = true;
-    root.inert = true;
+    const placeholder = reserve.current;
+    const copy = root.querySelector(".copy");
+    const glass = root.querySelector(".screen-glass");
+    let lastPosition = -1,
+      lastScale = 0,
+      lastHeight = 0;
+    function pinPage() {
+      placeholder.style.height = root.offsetHeight + "px";
+      root.inert = true;
+    }
+    pinPage();
     root.style.opacity = 0;
     function dismiss(e) {
       if (e.key === "Escape") open("");
@@ -116,8 +126,10 @@ export default function Journey({ active, children }) {
     el.addEventListener("webglcontextlost", fallback);
     window.addEventListener("pointermove", move);
     function restore() {
+      if (copy) copy.style.transform = "";
       root.style.cssText = "";
       root.inert = false;
+      placeholder.style.height = "";
       box.hidden = true;
       entered = true;
     }
@@ -135,37 +147,46 @@ export default function Journey({ active, children }) {
         if (!entered) restore();
         return;
       }
-      const distance = spacer.offsetHeight;
-      entered = false;
-      box.hidden = false;
-      root.inert = true;
-      const { scale, height } = engine.draw(p, time);
+      if (entered) {
+        pinPage();
+        lastPosition = -1;
+        entered = false;
+        box.hidden = false;
+      }
+      const { scale, height, zoom } = engine.draw(p, time);
+      if (p === lastPosition && scale === lastScale && height === lastHeight)
+        return;
+      lastPosition = p;
+      lastScale = scale;
+      lastHeight = height;
+      el.style.transform = zoom > 1 ? "scale(" + zoom + ")" : "";
       const visible = Math.min(scale, height);
-      root.style.setProperty(
-        "--screen-open",
-        Math.min(1, Math.max(0, (visible - 0.46) / 0.54)),
-      );
       bar.current.style.transform = "scaleX(" + p + ")";
       box.style.setProperty("--intro", Math.max(0, 1 - p / 0.14));
       box.style.setProperty(
         "--end",
         Math.max(0, Math.min(1, (0.564 - p) * 24)),
       );
-      box.style.setProperty("--ui", Math.min(1, (1 - p) * 24));
-      box.querySelector(".explore")?.toggleAttribute("hidden", p > 0.14);
+      box.style.setProperty("--ui", Math.min(1, (1 - visible) * 4));
       box.querySelector(".farewell")?.toggleAttribute("inert", p > 0.56);
-      const preview = p > 0.725 && engine;
-      root.style.opacity = preview ? Math.min(1, (p - 0.725) * 24) : 0;
+      const preview = p > 0.72;
+      const fade = Math.min(1, Math.max(0, (p - 0.72) / 0.055));
+      root.style.opacity = fade * fade * (3 - 2 * fade);
       root.style.transform = preview
-        ? "translateY(" +
-          (scrollY - distance + (innerHeight * (1 - visible)) / 2) +
-          "px) scale(" +
-          scale +
-          ")"
+        ? `translate3d(0,${50 * (1 - visible)}%,0) scale(${scale})`
         : "";
       root.style.clipPath = preview
-        ? "inset(0 0 calc(100% - " + (innerHeight * visible) / scale + "px) 0)"
+        ? `inset(0 0 ${Math.max(0, 100 * (1 - visible / scale))}% 0)`
         : "";
+      if (glass && preview) {
+        glass.style.transform = `translate3d(0,${100 * (visible / scale - 1)}%,0)`;
+        glass.style.opacity = Math.min(1, (1 - visible) * 4);
+      }
+      if (copy)
+        copy.style.transform =
+          preview && innerWidth < 760
+            ? `translate3d(0,${-38 * Math.min(1, (1 - visible) * 1.9)}px,0)`
+            : "";
     }
     trigger = ScrollTrigger.create({
       trigger: spacer,
@@ -231,17 +252,13 @@ export default function Journey({ active, children }) {
       {enabled && (
         <>
           <div className="expanse" ref={space} />
+          <div ref={reserve} aria-hidden="true" />
           <div className="winter" ref={stage}>
             <canvas ref={canvas} aria-hidden="true" />
             {!ending && (
               <div className="summit">
                 <span>MUHAMMAD AMIN</span>
               </div>
-            )}
-            {!ending && (
-              <button className="explore" onClick={() => jump(0.17, 2)}>
-                Scroll to Explore <ArrowDown size={18} />
-              </button>
             )}
             <div className="ridge-ui">
               <div className="ridge-top">
@@ -382,6 +399,7 @@ export default function Journey({ active, children }) {
         </button>
       )}
       <div className="real-site" ref={site} tabIndex={-1}>
+        {enabled && <div aria-hidden="true" className="screen-glass" />}
         {children}
         {enabled && (
           <div className="return-trip">

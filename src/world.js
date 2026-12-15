@@ -177,7 +177,16 @@ export async function world(canvas, state) {
   skyMap.mapping = T.EquirectangularReflectionMapping;
   skyMap.needsUpdate = true;
   scene.environment = skyMap;
-  function draw(p, time) {
+  let cached = false,
+    lastPaint = -Infinity,
+    lastProgress = -1;
+  const touch = matchMedia("(pointer: coarse)").matches;
+  function draw(progress, time) {
+    const mobile = touch || innerWidth < 760;
+    // Once the display faces the viewer, finish with an optical zoom.
+    // Reuse the last WebGL frame until lighting, viewport or quality changes.
+    const optical = mobile && progress >= 0.78;
+    const p = optical ? 0.78 : progress;
     const dt = Math.min(0.1, (time - last) / 1000);
     last = time;
     const hour = new Date().getHours(),
@@ -190,6 +199,7 @@ export async function world(canvas, state) {
               : "Day"
           : state.mode;
     if (mode !== selected) {
+      cached = false;
       const values = palettes[selected].map((v, i) =>
         i < 5 ? new T.Color(v) : v,
       );
@@ -202,7 +212,7 @@ export async function world(canvas, state) {
           ]
         : values;
       to = values;
-      transition = time;
+      transition = mode ? time : time - 4000;
       mode = selected;
     }
     const mix = smoothstep(time - transition, 0, 4000);
@@ -212,19 +222,20 @@ export async function world(canvas, state) {
     const night = (u.night.value = lerp(from[7], to[7], mix));
     state.night = night;
     u.time.value = time * 0.001;
-    if (++frames > 60) {
+    if (!optical && ++frames > 60) {
       if (slow > 26 && ratio > 0.75) {
         ratio = Math.max(0.75, ratio * 0.86);
         width = 0;
       }
       frames = slow = 0;
     }
-    if (dt > 0.029) slow++;
+    if (!optical && dt > 0.029) slow++;
     if (
       width !== innerWidth ||
       height !== innerHeight ||
       quality !== state.quality
     ) {
+      cached = false;
       width = innerWidth;
       height = innerHeight;
       quality = state.quality;
@@ -252,6 +263,21 @@ export async function world(canvas, state) {
     const travel = smoothstep(p, 0.7, 1);
     const extra = Math.max(0, 0.425 / cam.aspect - 0.48);
     const distance = lerp(0.4763 + extra, (0.995 * fit) / half, travel);
+    const lensDistance = optical
+      ? lerp(0.4763 + extra, (0.995 * fit) / half, smoothstep(progress, 0.7, 1))
+      : distance;
+    const factor = 1 / (lensDistance * half);
+    const projection = {
+      zoom: distance / lensDistance,
+      scale: Math.min(1, (0.172 * factor) / cam.aspect),
+      height: Math.min(1, 0.105 * factor),
+    };
+    if (optical && cached && mix === 1) return projection;
+    if (mobile && p === lastProgress && time - lastPaint < 33 && mix === 1)
+      return projection;
+    cached = optical && mix === 1;
+    lastProgress = p;
+    lastPaint = time;
     cam.position.z += smoothstep(p, 0.33, 0.5) * extra;
     if (p >= 0.7) cam.position.z = 0.0037 + distance;
     px += (state.x - px) * 0.055;
@@ -284,6 +310,7 @@ export async function world(canvas, state) {
       (state.weather === "Heavy" ? 0.34 : 0.165) *
       (1 - smoothstep(p, 0.25, 0.43));
     env.banks.forEach((sprite) => {
+      sprite.visible = env.mist.opacity > 0.001;
       sprite.position.x += dt * (0.28 + 0.11 * Math.sin(sprite.userData.phase));
       if (sprite.position.x > 80) sprite.position.x = -80;
     });
@@ -305,11 +332,12 @@ export async function world(canvas, state) {
       s.scale.setScalar(0.083 * Math.sin(a * Math.PI));
     });
     const count =
-      state.weather === "Clear"
+      state.weather === "Clear" || p >= 0.57
         ? 0
         : (quality === "Low" ? 1200 : 5000) *
           (state.weather === "Heavy" ? 1 : 0.23);
     flake.setDrawRange(0, count);
+    snow.visible = count > 0;
     snow.position.copy(cam.position);
     snow.material.opacity = 0.73 * (1 - smoothstep(p, 0.43, 0.57));
     for (let i = 0; i < count * 3; i += 3) {
@@ -324,12 +352,7 @@ export async function world(canvas, state) {
     if (post && quality === "High")
       post.draw(scene, cam, cam.position.distanceTo(target), p);
     else renderer.render(scene, cam);
-    // Project both edges separately. Crop the page vertically on portrait screens.
-    const factor = 1 / (distance * half);
-    return {
-      scale: Math.min(1, (0.172 * factor) / cam.aspect),
-      height: Math.min(1, 0.105 * factor),
-    };
+    return projection;
   }
   return {
     draw,

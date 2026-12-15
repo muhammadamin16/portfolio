@@ -8,8 +8,29 @@
   outline: none;
 }
 .real-site[inert] {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  contain: layout paint;
+  will-change: transform, opacity;
   pointer-events: none;
   z-index: 22;
+}
+.screen-glass {
+  display: none;
+}
+.real-site[inert] .screen-glass {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, var(--bg), transparent 38px),
+    linear-gradient(117deg, transparent 38%, #cfdaff10 48%, transparent 62%);
+}
+.real-site[inert] .progress {
+  visibility: hidden;
 }
 .winter {
   position: fixed;
@@ -140,29 +161,6 @@
   background: #f4f8ff;
   color: #122538;
 }
-.winter .explore {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 25px;
-  opacity: var(--intro);
-  background: none;
-  border: none;
-  backdrop-filter: none;
-  text-shadow: 0 1px 5px #000;
-  flex-direction: column;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.explore svg {
-  animation: drift 1.9s infinite ease-in-out;
-}
-@keyframes drift {
-  50% {
-    transform: translateY(7px);
-  }
-}
 .ridge-panel {
   position: absolute;
   bottom: 58px;
@@ -236,10 +234,6 @@
   .winter .modes button {
     padding: 0 11px;
   }
-  .winter .explore {
-    bottom: 94px;
-    white-space: nowrap;
-  }
   .farewell div {
     flex-wrap: wrap;
   }
@@ -291,9 +285,6 @@
   .summit {
     top: 43%;
   }
-  .winter .explore {
-    bottom: 8px;
-  }
   .ridge-panel {
     max-height: 63vh;
     overflow: auto;
@@ -301,15 +292,6 @@
   }
 }
 @media (max-width: 759px) {
-  .real-site[inert] .hero {
-    padding-top: calc(84px + 35px * var(--screen-open));
-  }
-  .real-site[inert] .badge {
-    margin-bottom: calc(7px + 15px * var(--screen-open));
-  }
-  .real-site[inert] .role {
-    margin-top: calc(4px + 10px * var(--screen-open));
-  }
   .ridge-top {
     top: max(12px, env(safe-area-inset-top));
   }
@@ -329,5 +311,22 @@
   }
   .winter button {
     touch-action: manipulation;
+  }
+}
+
+@media (pointer: coarse), (max-width: 759px) {
+  .real-site[inert] header {
+    backdrop-filter: none;
+    background: var(--panel);
+  }
+  .real-site[inert] .art * {
+    animation-play-state: paused;
+  }
+  .winter canvas {
+    will-change: transform;
+  }
+  .winter :is(.modes, .music, .ridge-top > button, .ridge-controls > button) {
+    backdrop-filter: none;
+    background: #0c192bda;
   }
 }
