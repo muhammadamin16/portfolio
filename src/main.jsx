@@ -8,6 +8,7 @@ import { list } from "./locales";
 import { projects, profile } from "./profile";
 import { useMotion } from "./useMotion";
 import { Header } from "./UI";
+import Journey from "./Journey";
 import Hero from "./Hero";
 import Projects from "./Projects";
 import { About, Story } from "./Story";
@@ -72,26 +73,30 @@ function App() {
   }, [key]);
   return (
     <MotionConfig reducedMotion="user">
-      <Header />
-      <main key={pathname}>
-        {home ? (
-          <>
-            <Hero />
-            <About />
-            <Projects />
-            <Story />
-            <Contact />
-          </>
-        ) : (
-          <Suspense fallback={<img className="logo" src="/ma.svg" alt="MA" />}>
-            <Case id={id} />
-          </Suspense>
-        )}
-      </main>
-      <footer className="wrap">
-        <img className="logo" src="/ma.svg" alt="MA" />© {profile.name}
-      </footer>
-      <span className="cursor" />
+      <Journey active={home}>
+        <Header />
+        <main key={pathname}>
+          {home ? (
+            <>
+              <Hero />
+              <About />
+              <Projects />
+              <Story />
+              <Contact />
+            </>
+          ) : (
+            <Suspense
+              fallback={<img className="logo" src="/ma.svg" alt="MA" />}
+            >
+              <Case id={id} />
+            </Suspense>
+          )}
+        </main>
+        <footer className="wrap">
+          <img className="logo" src="/ma.svg" alt="MA" />© {profile.name}
+        </footer>
+        <span className="cursor" />
+      </Journey>
     </MotionConfig>
   );
 }

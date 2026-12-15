@@ -1,11 +1,21 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useReducedMotion } from "framer-motion";
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+function observe(fn) {
+  motion.addEventListener("change", fn);
+  return () => motion.removeEventListener("change", fn);
+}
+export const useMotionPreference = () =>
+  useSyncExternalStore(observe, () => motion.matches);
 gsap.registerPlugin(ScrollTrigger);
+let driver;
+export function travelTo(target, duration) {
+  driver?.scrollTo(target, { duration, immediate: !duration, force: true });
+}
 export function useMotion(path) {
-  const reduce = useReducedMotion();
+  const reduce = useMotionPreference();
   useEffect(() => {
     if (reduce) return;
     const lenis = new Lenis({
@@ -13,6 +23,8 @@ export function useMotion(path) {
       anchors: true,
       allowNestedScroll: true,
     });
+    driver = lenis;
+    lenis.on("scroll", ScrollTrigger.update);
     const ctx = gsap.context(() => {
       if (path !== "/") return;
       gsap.from(".copy > *", {
@@ -67,6 +79,7 @@ export function useMotion(path) {
     window.addEventListener("pointermove", move);
     return () => {
       lenis.destroy();
+      driver = null;
       ctx.revert();
       window.removeEventListener("pointermove", move);
     };

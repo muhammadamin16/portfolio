@@ -5,6 +5,18 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
+  if (process.env.TEST_DIST) {
+    const { existsSync } = await import("node:fs");
+    await page.route("http://localhost:4173/**", (route) => {
+      const path = "dist" + new URL(route.request().url()).pathname;
+      if (path.startsWith("dist/api/"))
+        return route.fulfill({ status: 503, json: {} });
+      return route.fulfill({
+        path:
+          existsSync(path) && !path.endsWith("/") ? path : "dist/index.html",
+      });
+    });
+  }
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -12,6 +24,8 @@ try {
   await page.goto(base);
   await page.waitForSelector("h1");
   await page.waitForTimeout(900);
+  const skip = page.getByRole("button", { name: "Skip Intro" });
+  if (await skip.isVisible()) await skip.click();
   console.log(
     "Paint (ms)",
     await page.evaluate(() =>
